@@ -1,0 +1,60 @@
+name: TUI Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'tui/**'
+      - '.github/workflows/test.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'tui/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x, 22.x]
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+        cache-dependency-path: tui/package-lock.json
+    
+    - name: Install dependencies
+      run: |
+        cd tui
+        npm ci
+    
+    - name: Build project
+      run: |
+        cd tui
+        npm run build
+    
+    - name: Run tests
+      run: |
+        cd tui
+        npm run test:run
+    
+    - name: Generate coverage report
+      if: matrix.node-version == '20.x'
+      run: |
+        cd tui
+        npm run test:coverage
+    
+    - name: Upload coverage to Codecov
+      if: matrix.node-version == '20.x'
+      uses: codecov/codecov-action@v3
+      with:
+        directory: ./tui/coverage
+        flags: tui
+        name: tui-coverage
+        fail_ci_if_error: false
